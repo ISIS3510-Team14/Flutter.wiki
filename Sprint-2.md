@@ -1,8 +1,9 @@
-# Architecture structure
 
-## Architecture pattern
+# Architectural  design  (AD)
 
-### MVVM (Clean Architecture)
+## Flutter (Dart)
+
+### MVVM with Clean Architecture
 
 **What is clean architecture?**
  
@@ -80,6 +81,27 @@ This can be seen when it separates the UI (View) from the business logic (ViewMo
 
 **Builder Pattern:** It is used for the UI components built and configured in Flutter (such as using Padding, Text, and Column widgets). This resembles the builder pattern, where various components such as the mentioned before are added step by step.
 
+```dart
+Column(
+  children: [
+    const Padding(
+      padding: EdgeInsets.all(8.0),
+        child: Column(
+          children: [
+            Icon(Icons.keyboard_arrow_up, color: Colors.green),
+              Text(
+                "Find collection points near you",
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black),
+                ),
+           ],
+       ),
+   ),
+
+```
+
 **Factory Method:** The _buildGridButton() method acts like a factory, encapsulating the creation of grid buttons. Each button is created with a different label and icon, but the process of creation is unified.
 
 ```dart
@@ -122,9 +144,41 @@ ElevatedButton(
 );
 ```
 
+**Facade:** The ChatService class acts as a facade to the underlying complexities of interacting with the chat API. It abstracts the details of how the requests are made, how responses are processed, and how different configurations or parameters may need to be set.
+
+```dart
+String trashString = trashTypes.map((e) => e.type).join(', ');
+  openaiAnswer = await ChatService().request("Answer for the image: Which of these types of trash is the user taking the picture holding?: $trashString. Answer only with the type", imageBase64);
+  appropriateBin = "Couldn't find an appropriate bin for this item";
+  for (TrashTypeIcon trash in trashTypes) {
+    if (openaiAnswer!.contains(trash.type)) {
+      foundTrashType = trash.type;
+      openaiAnswer = await ChatService().request("Answer for the image: What is the most appropriate bin to dispose of a $foundTrashType in?. Indicate if none of the present bins are appropriate", imageBase64);
+      appropriateBin = openaiAnswer!;
+      break; // Exit loop after the first match
+    }
+  }
+```
+
 ### Tactics
 
-**Future Handling:** In the Map view, the use of Future<void> for asynchronous operations such as fetching location updates, reflects a common tactic in Flutter for handling asynchronous tasks.
+**Future Handling:** In the Map view, the use of Future<void> for asynchronous operations such as fetching location updates, reflects a common tactic in Flutter for handling asynchronous tasks. Such as the making customMarkers in the map.
+
+```dart
+ Future<void> customMarker() async {
+    BitmapDescriptor.asset(
+      const ImageConfiguration(),
+      "assets/ic_pick.png",
+      width: 40,
+      height: 40,
+    ).then((icon) {
+      setState(() {
+        customIcon = icon;
+        setMarkers();
+      });
+    });
+  }
+```
 
 **Separation of Concerns:** This tactic divides different responsibilities into distinct modules. For example, the HomeScreen focuses on the UI, while the widgets like HeaderWidget and BottomNavBar are separated into their own files to handle specific tasks.
 
@@ -144,9 +198,53 @@ TextFormField(
   },
 )
 ```
+**Error Handling:** The code includes error handling in the request method of ChatService, as well as in the FutureBuilder to manage API failures gracefully. This ensures that the application can respond appropriately to errors without crashing.
 
-## Components diagram
+```dart 
+try {
+      Message message = Message(
+        role: "user",
+          content: [
+            {"type": "text", "text": prompt},
+            {
+              "type": "image_url",
+              "image_url": {"url": "data:image/png;base64,$photoBase64"},
+            },
+          ],
+        );
 
-## Deployment diagram
+      ChatRequest request = ChatRequest(maxTokens: 50, messages: [message]);
+      if (prompt.isEmpty) {
+        return null;
+      }
+      http.Response response = await http.post(
+        chatUri,
+        headers: headers,
+        body: request.toJson(),
+      );
+      if (response.statusCode == 200) {
+        var responseBody = jsonDecode(response.body);
+        var result = responseBody['choices'][0]['message']['content'];
+        return result;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      print("an error was found: $e");
+    }
+```
 
-## Class Diagram
+### Class (widget) Diagram
+
+[Flutter_Diagram(svg)](https://github.com/ISIS3510-Team14/Data/blob/master/Flutter_Diagram.svg)
+
+![Flutter_Diagram(svg)](https://github.com/user-attachments/assets/d830bc4f-ae03-49ee-82f6-8bda1ef4bc7f)
+
+### Components Diagram
+![component drawio](https://github.com/user-attachments/assets/b26e9a57-61e4-42c5-a764-e9740c19d9d6)
+In this diagram the different components that make up the application are listed and connected to understand the flow and relationships. In first place we have the Authentication interface that integrates with Auth0 for secure user login and management. The GreenPoints interface connects with Google Maps to provide users with real-time information about nearby recycling points. The Scan interface interacts with ChatGPT to assist users by offering educational guidance on the correct recycling bin. Additionally, the ScoreBoard interface handles app’s gamification features, tracking user progress. On the backend, the DataBase includes both GCP and Firebase, which store user data, recycling information, and other real-time data necessary for the app’s functioning.
+
+### Deployment Diagram
+![sustainU-Deployment](https://github.com/user-attachments/assets/ed523101-0eea-4796-95ea-4de1aed6d3b1)
+
+This diagram provides a clear overview of the SustainU app's deployment architecture. It shows that the Android app communicates with the fastAPI backend, which, in turn, interacts with the PostgreSQL database. Each block has specific roles, ensuring the app runs efficiently for users interested in recycling, with core features such as user management, point tracking, recycling information, and location-based services.
